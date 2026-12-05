@@ -139,6 +139,7 @@ function applyAction(room: RoomState, action: unknown, body: Record<string, unkn
     }
     const pack = findPack(packId);
     if (!pack) throw new ApiError("Ce quiz n’existe plus.");
+    if (!pack.questions.length) throw new ApiError("Ce quiz est encore vide : ajoutez-lui des questions pour y jouer.");
     room.answered = []; room.responses = {};
     room.players.forEach(p => { p.score = 0; p.correct = 0; p.doubleNext = false; p.shield = false; p.hint = false; });
     Object.assign(room, { status: "playing", packId: pack.id, packTitle: pack.title, questions: pack.questions, questionIndex: 0, remainingSeconds: questionTime(pack.questions[0]), questionStartedAt: now });

@@ -53,7 +53,7 @@ export default function QuizClub() {
   const visibleThemes = PACKS.filter(p => !hidden.includes(p.id));
   const packs = [...customPacks, ...visibleBuiltIns];
   /** Thème proposé par défaut : le grand mélange, sinon le premier quiz restant. */
-  const fallbackPack = visibleBuiltIns.find(p => p.id === "mix") ?? visibleBuiltIns[0] ?? customPacks[0];
+  const fallbackPack = visibleBuiltIns.find(p => p.id === "mix") ?? visibleBuiltIns[0] ?? customPacks.find(p => p.questions.length);
   const inviteUrl = session ? `${origin}${BASE}/join/?code=${session.code}` : "";
   const notify = useCallback((text: string, isError = false) => setToast({ text, error: isError }), []);
 
@@ -77,6 +77,7 @@ export default function QuizClub() {
   function openStart(given?: QuizPack) {
     const pack = given ?? fallbackPack;
     if (!pack) { notify("Créez d’abord un quiz pour lancer une partie."); editPack(); return; }
+    if (!pack.questions.length) { notify("Ce quiz est encore vide : ajoutez-lui des questions pour y jouer.", true); editPack(pack); return; }
     let chosen = pack;
     if (pack.id === "mix" && room?.votingEnabled) {
       const votes = room.players.reduce<Record<string, number>>((all, p) => { if (p.vote) all[p.vote] = (all[p.vote] || 0) + 1; return all; }, {});
@@ -88,6 +89,7 @@ export default function QuizClub() {
   function startSolo(given?: QuizPack, bonus?: string) {
     const pack = given ?? fallbackPack;
     if (!pack) { notify("Créez d’abord un quiz pour jouer en solo.", true); editPack(); return; }
+    if (!pack.questions.length) { notify("Ce quiz est encore vide : ajoutez-lui des questions pour y jouer.", true); editPack(pack); return; }
     setSelectedPack(pack); setStartingBonus(bonus); setSolo(true); setRunKey(k => k + 1); setDialog(null); navigate("game");
     if (sound) playSound("click");
   }

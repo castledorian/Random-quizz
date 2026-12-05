@@ -249,8 +249,9 @@ function validShape(q: Record<string, unknown>): boolean {
     default: return options.length === 0;
   }
 }
-export function validateQuestions(value: unknown): value is Question[] {
-  return Array.isArray(value) && value.length > 0 && value.length <= 30 && value.every(q =>
+/** `allowEmpty` : un quiz enregistré comme brouillon peut n'avoir encore aucune question. */
+export function validateQuestions(value: unknown, allowEmpty = false): value is Question[] {
+  return Array.isArray(value) && (allowEmpty || value.length > 0) && value.length <= 30 && value.every(q =>
     q && typeof q.id === "string" && typeof q.prompt === "string" && q.prompt.trim().length > 2 && q.prompt.length <= 500 &&
     validShape(q) && typeof q.explanation === "string" && typeof q.category === "string" &&
     (q.media === undefined || validMedia(q.media)) &&
