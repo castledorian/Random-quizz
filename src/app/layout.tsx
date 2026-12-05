@@ -6,6 +6,7 @@ import "@fontsource/dm-sans/600.css";
 import "@fontsource/dm-sans/700.css";
 import "@fontsource/space-grotesk/700.css";
 import "./globals.css";
+import UpdateNotice from "@/components/update-notice";
 
 export const metadata: Metadata = {
   title: "quizclub — Votre soirée. Vos règles.",
@@ -19,5 +20,5 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#11121b" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
-  return <html lang="fr"><body>{children}</body></html>;
+  return <html lang="fr"><body>{children}<UpdateNotice /></body></html>;
 }

@@ -31,7 +31,7 @@ jobs:
           NEXT_PUBLIC_TURN_URLS: ${{ vars.TURN_URLS }}
           NEXT_PUBLIC_TURN_USERNAME: ${{ secrets.TURN_USERNAME }}
           NEXT_PUBLIC_TURN_CREDENTIAL: ${{ secrets.TURN_CREDENTIAL }}
-      - run: touch out/.nojekyll
+      - run: touch out/.nojekyll && printf '{"version":"%s"}' "$GITHUB_SHA" > out/version.json
       - uses: actions/upload-pages-artifact@v3
         with:
           path: out

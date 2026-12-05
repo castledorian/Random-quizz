@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
   trailingSlash: true,
   basePath,
   images: { unoptimized: true },
+  // Identifiant de la version publiée : comparé à /version.json pour proposer une mise à jour.
+  env: { NEXT_PUBLIC_BUILD_ID: process.env.GITHUB_SHA || "" },
 };
 
 export default nextConfig;

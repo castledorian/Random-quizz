@@ -1,7 +1,7 @@
 /* Random Quizz — fonctionnement hors connexion et mises à jour automatiques.
    Pages : réseau d'abord (toujours la dernière version), cache si hors ligne.
    Fichiers du site : cache immédiat, rafraîchi en arrière-plan. */
-const CACHE = "random-quizz-v2";
+const CACHE = "random-quizz-v3";
 const CORE = ["./", "./join/", "./manifest.webmanifest", "./icons/icon-192.png"];
 
 self.addEventListener("install", event => {
@@ -19,6 +19,8 @@ self.addEventListener("fetch", event => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  // Le fichier de version doit toujours venir du réseau (il sert à détecter les mises à jour).
+  if (url.pathname.endsWith("/version.json")) return;
 
   if (request.mode === "navigate") {
     event.respondWith(fetch(request).then(response => {
