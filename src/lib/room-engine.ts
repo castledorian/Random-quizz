@@ -23,7 +23,8 @@ export type RoomState = {
   /** Vidéos et musiques sur les téléphones (absent = activé). */
   phoneMedia?: boolean;
   /** Réponses de la partie en cours (clé : joueur:question). Absent dans les anciennes sauvegardes. */
-  responses?: Record<string, { answer: Answer; right: boolean | null; points: number }>;
+  /** `double` et `shield` : bonus consommés par cette réponse, rendus si le joueur la modifie. */
+  responses?: Record<string, { answer: Answer; right: boolean | null; points: number; double?: boolean; shield?: boolean }>;
   /** Profils retirés par l’hôte (ne peuvent pas revenir) et jetons des joueurs retirés. */
   banned?: string[]; kicked?: string[];
   /** Salon remplacé par un nouveau code : il refuse toute requête. */
@@ -61,7 +62,8 @@ export function roomSnapshot(room: RoomState, hostToken?: string | null, playerT
   const key = (id: string) => `${id}:${room.questionIndex}`;
   const answered = new Set(room.answered);
   const sendMedia = question && question.mediaUrl && question.id !== omitMediaFor;
-  const mine = revealed && me && question ? room.responses?.[key(me.id)] : undefined;
+  const given = me && question ? room.responses?.[key(me.id)] : undefined;
+  const mine = revealed ? given : undefined;
   const t = question ? qtype(question) : "choice";
   return {
     code: room.code, status: room.status, packId: room.packId, packTitle: room.packTitle,
@@ -88,7 +90,8 @@ export function roomSnapshot(room: RoomState, hostToken?: string | null, playerT
     timeLimit: question ? questionTime(question) : QUESTION_TIME,
     ...(room.hostToken === hostToken ? { upcomingMedia: room.questions[room.questionIndex + 1]?.media ?? null } : {}),
     ...(revealed && question ? { stats: buildStats(room, question) } : {}),
-    ...(mine ? { mine } : {}),
+    ...(mine ? { mine: { right: mine.right, points: mine.points, answer: mine.answer } } : {}),
+    ...(given ? { myAnswer: given.answer } : {}),
     ...(playerToken && room.kicked?.includes(playerToken) ? { kicked: true } : {}),
     eliminated: me?.hint && question && t === "choice" ? question.options.map((_, i) => i).filter(i => i !== question.correct).slice(0, 2) : [],
   };
@@ -208,11 +211,18 @@ function applyAction(room: RoomState, action: unknown, body: Record<string, unkn
       if (limit > 0 && remaining <= 0) throw new ApiError("Trop tard, le temps est écoulé !");
       const answer = sanitizeAnswer(question, body.answer !== undefined ? body.answer : body.answerIndex);
       if (answer === null) throw new ApiError("Réponse invalide.");
-      if (room.answered.includes(answerKey)) throw new ApiError("Votre réponse est déjà enregistrée.");
+      // Le joueur peut changer d'avis tant que le chrono tourne : on annule l'effet de sa réponse précédente, puis on compte la nouvelle (heure de la dernière réponse).
+      const previous = room.responses?.[answerKey];
+      if (previous) {
+        player.score -= previous.points; player.coins -= previous.right ? 80 : 10;
+        if (previous.right) player.correct = Math.max(0, (player.correct ?? 0) - 1);
+        if (previous.double) player.doubleNext = true;
+        if (previous.shield) player.shield = true;
+      } else room.answered.push(answerKey);
       const right = gradeAnswer(question, answer);
-      const points = right === null ? 0 : right ? Math.round((500 + (limit > 0 ? Math.min(1, remaining / limit) : 0.5) * 500) * (player.doubleNext ? 2 : 1)) : player.shield ? 150 : 0;
-      room.answered.push(answerKey);
-      (room.responses ??= {})[answerKey] = { answer, right, points };
+      const doubled = Boolean(player.doubleNext), shielded = Boolean(player.shield);
+      const points = right === null ? 0 : right ? Math.round((500 + (limit > 0 ? Math.min(1, remaining / limit) : 0.5) * 500) * (doubled ? 2 : 1)) : shielded ? 150 : 0;
+      (room.responses ??= {})[answerKey] = { answer, right, points, double: right !== null && doubled, shield: right === false && shielded };
       player.score += points; player.coins += right ? 80 : 10;
       if (right !== null) { player.doubleNext = false; if (right) player.correct = (player.correct ?? 0) + 1; else player.shield = false; }
     }

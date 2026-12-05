@@ -155,6 +155,8 @@ export type RoomSnapshot = {
   stats?: QuestionStats;
   /** Votre réponse et vos points, une fois la question révélée. */
   mine?: { right: boolean | null; points: number; answer: Answer };
+  /** Dernière réponse du joueur, modifiable tant que le chrono n’est pas écoulé. */
+  myAnswer?: Answer;
   startedAt: string | null; remainingSeconds: number; players: RoomPlayer[]; answerCount: number;
   shopEnabled: boolean; votingEnabled: boolean; eliminated: number[];
   /** Vrai si le maître du jeu a retiré ce joueur du salon. */
